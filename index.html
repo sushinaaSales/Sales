@@ -46,7 +46,7 @@ main{max-width:1100px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-ri
 .card{background:var(--panel);border:0;border-radius:14px;box-shadow:0 2px 10px rgba(90,0,8,.18);padding:14px;min-width:0}
 h2{font:600 1rem var(--display);margin:0 0 10px}
 .branches{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-@media (min-width:760px){.branches{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (min-width:760px){.branches{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}}
 .br{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
 .br-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .br-name{font-weight:600;display:flex;align-items:center;gap:8px}
@@ -163,7 +163,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
 </style>
 <script>
 // Self-update: phones keep an old copy of this page for a while; reload once when a newer version is published.
-(function(){var B='202611252110';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+(function(){var B='202611281830';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(j&&j.build&&j.build!==B){var k='rl-'+j.build;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
     location.reload()}}).catch(function(){})})();
 </script>
@@ -420,7 +420,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
   <a href="#items" data-v="items"><svg viewBox="0 0 24 24"><path d="M3 11h18M5 11a7 7 0 0 0 14 0M9 7c0-2 1.5-3 3-3s3 1 3 3M12 4V2"/></svg>Items</a>
 </nav>
 <script>
-const BR=['Downtown','Al Thumama','West Bay','Al Khor'],APPS=['Snoonu','Talabat','Keeta','Rafeeq'],COL=['#2f6fde','#15967c','#1d3557','#8a8f98'],ACOL={Snoonu:'#d52029',Talabat:'#ff5a00',Keeta:'#f2c200',Rafeeq:'#7b2cbf'},CF=(k,i)=>ACOL[k]||COL[i];
+let BR=['Downtown','Al Thumama','West Bay','Al Khor','Legtaifiya'];const APPS=['Snoonu','Talabat','Keeta','Rafeeq'],COL=['#2f6fde','#15967c','#1d3557','#8a8f98','#5b8fa8'],ACOL={Snoonu:'#d52029',Talabat:'#ff5a00',Keeta:'#f2c200',Rafeeq:'#7b2cbf'},CF=(k,i)=>ACOL[k]||COL[i];
 const q=d3.format(',.0f'),q2=d3.format(',.2f'),P=d3.utcParse('%Y-%m-%d'),D=d3.utcFormat('%a %-d %b'),M=d3.utcFormat('%B %Y');
 const $=id=>document.getElementById(id);
 let rows=[],cur=null,view='branch';
@@ -508,6 +508,7 @@ Promise.all([
   fetch((OK?'updated.json':'updated_m.json')+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
 ]).then(([r,u])=>{
   rows=r.map(x=>({date:x.date,branch:x.branch,app:x.app,orders:+x.orders,sales:+x.sales_qar}));
+  BR=BR.filter(b=>b!=='Legtaifiya'||rows.some(x=>x.branch===b));
   const allM=[...new Set(rows.map(x=>x.date.slice(0,7)))].sort().reverse();
   // Months before public_from are visible only on owner devices (user rule 2026-11-14: September owner-only until the owner shares it).
   const months=allM.filter(m=>bOwn()||m>=PUBLIC_FROM);
