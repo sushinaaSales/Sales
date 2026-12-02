@@ -163,7 +163,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
 </style>
 <script>
 // Self-update: phones keep an old copy of this page for a while; reload once when a newer version is published.
-(function(){var B='202611291540';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+(function(){var B='202612021700';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(j&&j.build&&j.build!==B){var k='rl-'+j.build;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
     location.reload()}}).catch(function(){})})();
 </script>
@@ -277,7 +277,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
   </section>
   <section class="card">
     <h2>Sales by branch and app (QAR)</h2>
-    <div class="wrap"><table><thead><tr><th>Branch</th><th>Snoonu</th><th>Talabat</th><th>Keeta</th><th>Rafeeq</th><th>Total</th><th>Orders</th></tr></thead><tbody id="tba"></tbody></table></div>
+    <div class="wrap"><table><thead id="tbah"><tr><th>Branch</th><th>Snoonu</th><th>Talabat</th><th>Keeta</th><th>Rafeeq</th><th>Total</th><th>Orders</th></tr></thead><tbody id="tba"></tbody></table></div>
   </section>
   <section class="card">
     <h2>Day by day (QAR)</h2>
@@ -420,7 +420,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
   <a href="#items" data-v="items"><svg viewBox="0 0 24 24"><path d="M3 11h18M5 11a7 7 0 0 0 14 0M9 7c0-2 1.5-3 3-3s3 1 3 3M12 4V2"/></svg>Items</a>
 </nav>
 <script>
-const BR=['Downtown','Al Thumama','West Bay','Al Khor'],APPS=['Snoonu','Talabat','Keeta','Rafeeq'],COL=['#2f6fde','#15967c','#1d3557','#8a8f98'],ACOL={Snoonu:'#d52029',Talabat:'#ff5a00',Keeta:'#f2c200',Rafeeq:'#7b2cbf'},CF=(k,i)=>ACOL[k]||COL[i];
+let SAPPS;const BR=['Downtown','Al Thumama','West Bay','Al Khor'],APPS=['Snoonu','Talabat','Keeta','Rafeeq'],COL=['#2f6fde','#15967c','#1d3557','#8a8f98'],ACOL={Snoonu:'#d52029',Talabat:'#ff5a00',Keeta:'#f2c200',Rafeeq:'#7b2cbf',Direct:'#2e8540'},CF=(k,i)=>ACOL[k]||COL[i];
 const q=d3.format(',.0f'),q2=d3.format(',.2f'),P=d3.utcParse('%Y-%m-%d'),D=d3.utcFormat('%a %-d %b'),M=d3.utcFormat('%B %Y');
 const $=id=>document.getElementById(id);
 let rows=[],cur=null,view='branch';
@@ -508,7 +508,8 @@ Promise.all([
   fetch((OK?'updated.json':'updated_m.json')+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
 ]).then(([r,u])=>{
   rows=r.map(x=>({date:x.date,branch:x.branch,app:x.app,orders:+x.orders,sales:+x.sales_qar}));
-  BR[2]=rows.some(x=>x.branch==='Legtaifiya')?'Legtaifiya':'West Bay'; // West Bay branch moved to Legtaifiya 29 Nov 2026
+  BR[2]=rows.some(x=>x.branch==='Legtaifiya')?'Legtaifiya':'West Bay';SAPPS=rows.some(x=>x.app==='Direct')?[...APPS,'Direct']:APPS; // Direct = own POS sales from 1 Dec 2026 (Sales tab only)
+   // West Bay branch moved to Legtaifiya 29 Nov 2026
   const allM=[...new Set(rows.map(x=>x.date.slice(0,7)))].sort().reverse();
   // Months before public_from are visible only on owner devices (user rule 2026-11-14: September owner-only until the owner shares it).
   const months=allM.filter(m=>bOwn()||m>=PUBLIC_FROM);
@@ -538,7 +539,7 @@ function render(){
   $('k4').textContent=q(sum(lr,x=>x.sales));
   $('k4s').textContent=last?'QAR · '+D(P(last))+' · '+q(sum(lr,x=>x.orders))+' orders':'—';
   // branch cards
-  const bc=BR.map((b,i)=>{const o={b,i,t:sum(rs.filter(x=>x.branch===b),x=>x.sales),n:sum(rs.filter(x=>x.branch===b),x=>x.orders)};APPS.forEach(a=>o[a]=sum(rs.filter(x=>x.branch===b&&x.app===a),x=>x.sales));return o});
+  const bc=BR.map((b,i)=>{const o={b,i,t:sum(rs.filter(x=>x.branch===b),x=>x.sales),n:sum(rs.filter(x=>x.branch===b),x=>x.orders)};SAPPS.forEach(a=>o[a]=sum(rs.filter(x=>x.branch===b&&x.app===a),x=>x.sales));return o});
   const host=$('branches');host.replaceChildren();
   bc.forEach(o=>{
     const d=document.createElement('div');d.className='br';
@@ -547,21 +548,22 @@ function render(){
     const tt=document.createElement('span');tt.className='br-total';tt.textContent=q(o.t);
     top.append(nm,tt);
     const bar=document.createElement('div');bar.className='bar';
-    APPS.forEach((a,j)=>{const s=document.createElement('span');s.style.width=(o.t?o[a]/o.t*100:0)+'%';s.style.background=ACOL[a];bar.append(s)});
+    SAPPS.forEach((a,j)=>{const s=document.createElement('span');s.style.width=(o.t?o[a]/o.t*100:0)+'%';s.style.background=ACOL[a];bar.append(s)});
     const ap=document.createElement('div');ap.className='apps';
-    APPS.forEach(a=>{const c=document.createElement('span');const v=document.createElement('b');v.textContent=q(o[a]);const w=document.createElement('i');w.style.cssText='display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle;background:'+ACOL[a];c.append(v,w,a);ap.append(c)});
+    SAPPS.forEach(a=>{const c=document.createElement('span');const v=document.createElement('b');v.textContent=q(o[a]);const w=document.createElement('i');w.style.cssText='display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle;background:'+ACOL[a];c.append(v,w,a);ap.append(c)});
     const sub=document.createElement('div');sub.className='sub';sub.textContent=q(o.n)+' orders · share '+(S?Math.round(o.t/S*100):0)+'% · bar shows app split';
     d.append(top,bar,ap,sub);host.append(d);
   });
   // branch x app table
-  const tot={b:'Total',t:S,n:O};APPS.forEach(a=>tot[a]=sum(bc,x=>x[a]));
+  const tot={b:'Total',t:S,n:O};SAPPS.forEach(a=>tot[a]=sum(bc,x=>x[a]));
+  d3.select('#tbah').selectAll('tr').data([0]).join('tr').selectAll('th').data(['Branch',...SAPPS,'Total','Orders']).join('th').text(d=>d);
   d3.select('#tba').selectAll('tr').data([...bc,tot]).join('tr').attr('class',d=>d.b==='Total'?'tot':null)
-    .selectAll('td').data(d=>[d.b,...APPS.map(a=>q(d[a])),q(d.t),q(d.n)]).join('td').attr('class',(d,i)=>i===5?'tc':null).text(d=>d);
+    .selectAll('td').data(d=>[d.b,...SAPPS.map(a=>q(d[a])),q(d.t),q(d.n)]).join('td').attr('class',(d,i)=>i===SAPPS.length+1?'tc':null).text(d=>d);
   $('legend').replaceChildren(...BR.map((b,i)=>{const s=document.createElement('span'),sw=document.createElement('i');sw.style.background=COL[i];s.append(sw,b);return s}));
   drawChart();drawDaily();
 }
 function drawDaily(){
-  const rs=inMonth(),keys=view==='branch'?BR:APPS,f=view==='branch'?'branch':'app';
+  const rs=inMonth(),keys=view==='branch'?BR:SAPPS,f=view==='branch'?'branch':'app';
   d3.select('#tdh').selectAll('tr').data([0]).join('tr').selectAll('th').data(['Date',...keys,'Total','Orders']).join('th').text(d=>d);
   const dates=[...new Set(rs.map(x=>x.date))].sort().reverse();
   const data=dates.map(dt=>{const day=rs.filter(x=>x.date===dt);return [D(P(dt)),...keys.map(k=>q(sum(day.filter(x=>x[f]===k),x=>x.sales))),q(sum(day,x=>x.sales)),q(sum(day,x=>x.orders))]});
