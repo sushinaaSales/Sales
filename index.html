@@ -163,7 +163,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
 </style>
 <script>
 // Self-update: phones keep an old copy of this page for a while; reload once when a newer version is published.
-(function(){var B='202612021800';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+(function(){var B='202612021900';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(j&&j.build&&j.build!==B){var k='rl-'+j.build;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
     location.reload()}}).catch(function(){})})();
 </script>
@@ -390,7 +390,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
       <p class="count" id="i-count"></p>
       <div class="wrap"><table class="bars"><thead><tr><th>Item</th><th>Qty sold</th><th>Orders</th><th></th></tr></thead><tbody id="i-body"></tbody></table></div>
       <button type="button" class="more" id="i-more" hidden>Show all items</button>
-      <p class="note">Quantities from orders that were not cancelled. The apps do not export a price per item, so this shows how many were sold, not their value. Rafeeq's export has no item list, so Rafeeq orders are not included here. Keeta lists each item once per order.</p>
+      <p class="note">Quantities from orders that were not cancelled. The apps do not export a price per item, so this shows how many were sold, not their value. Rafeeq's export has no item list, so Rafeeq orders are not included here. Direct = our own POS (from 1 Dec 2026). Tip: on the Sales tab, tap an app (or a number in the branch and app table) to open its items here. Keeta lists each item once per order.</p>
     </section>
   </div>
   <div class="view" id="view-payouts" hidden>
@@ -513,7 +513,9 @@ Promise.all([
   fetch((OK?'updated.json':'updated_m.json')+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null)
 ]).then(([r,u])=>{
   rows=r.map(x=>({date:x.date,branch:x.branch,app:x.app,orders:+x.orders,sales:+x.sales_qar}));
-  BR[2]=rows.some(x=>x.branch==='Legtaifiya')?'Legtaifiya':'West Bay';SAPPS=rows.some(x=>x.app==='Direct')?[...APPS,'Direct']:APPS; // Direct = own POS sales from 1 Dec 2026 (Sales tab only)
+  BR[2]=rows.some(x=>x.branch==='Legtaifiya')?'Legtaifiya':'West Bay';SAPPS=rows.some(x=>x.app==='Direct')?[...APPS,'Direct']:APPS; // Direct = own POS sales from 1 Dec 2026
+  if(SAPPS.includes('Direct'))['o-app','i-app'].forEach(id=>{const el=$(id);if(![...el.options].some(o=>o.value==='Direct'))el.append(new Option('Direct','Direct'))});
+  ['o-branch','c-branch','i-branch'].forEach(id=>{const o=$(id).options[3];if(o){o.value=BR[2];o.text=BR[2]}});
    // West Bay branch moved to Legtaifiya 29 Nov 2026
   const allM=[...new Set(rows.map(x=>x.date.slice(0,7)))].sort().reverse();
   // Months before public_from are visible only on owner devices (user rule 2026-11-14: September owner-only until the owner shares it).
@@ -555,7 +557,7 @@ function render(){
     const bar=document.createElement('div');bar.className='bar';
     SAPPS.forEach((a,j)=>{const s=document.createElement('span');s.style.width=(o.t?o[a]/o.t*100:0)+'%';s.style.background=ACOL[a];bar.append(s)});
     const ap=document.createElement('div');ap.className='apps';
-    SAPPS.forEach(a=>{const c=document.createElement('span');const v=document.createElement('b');v.textContent=q(o[a]);const w=document.createElement('i');w.style.cssText='display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle;background:'+ACOL[a];c.append(v,w,a);ap.append(c)});
+    SAPPS.forEach(a=>{const c=document.createElement('span');c.style.cursor='pointer';c.title='Items sold: '+a+' · '+o.b;c.onclick=()=>goItems(a,o.b);const v=document.createElement('b');v.textContent=q(o[a]);const w=document.createElement('i');w.style.cssText='display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px;vertical-align:middle;background:'+ACOL[a];c.append(v,w,a);ap.append(c)});
     const sub=document.createElement('div');sub.className='sub';sub.textContent=q(o.n)+' orders · share '+(S?Math.round(o.t/S*100):0)+'% · bar shows app split';
     d.append(top,bar,ap,sub);host.append(d);
   });
@@ -565,7 +567,7 @@ function render(){
   d3.select('#tba').selectAll('tr').data([...bc,tot]).join('tr').attr('class',d=>d.b==='Total'?'tot':null)
     .selectAll('td').data(d=>[d.b,...SAPPS.map(a=>q(d[a])),q(d.t),q(d.n)]).join('td').attr('class',(d,i)=>i===SAPPS.length+1?'tc':null).text(d=>d);
   $('legend').replaceChildren(...BR.map((b,i)=>{const s=document.createElement('span'),sw=document.createElement('i');sw.style.background=COL[i];s.append(sw,b);return s}));
-  drawChart();drawDaily();drawPos();
+  drawChart();drawDaily();drawPos();linkApps();
 }
 let POSP=null;
 function drawPos(){ // Direct (own POS) sales split by payment method, from 1 Dec 2026
@@ -578,6 +580,14 @@ function drawPos(){ // Direct (own POS) sales split by payment method, from 1 De
     const last=d3.max(xs,r=>r.date),lx=r=>r.date===last;
     $('pos-n').textContent='Our own POS, completed orders only. '+D(P(last))+': '+PY.map(p=>p+' '+q(S(r=>lx(r)&&r.payment===p))).join(' · ')+' · total '+q(S(lx))+' QAR.';
   });
+}
+function goItems(a,b){ // tap an app on the Sales tab: open the Items tab for that app (and branch)
+  $('i-app').value=a||'';$('i-branch').value=b||'';$('i-q').value='';iLimit=40;
+  if(location.hash==='#items')showView();else location.hash='#items';
+}
+function linkApps(){
+  const th=[...$('tbah').querySelectorAll('th')];SAPPS.forEach((a,i)=>{const h=th[i+1];if(h){h.style.cursor='pointer';h.title='Items sold on '+a;h.onclick=()=>goItems(a,'')}});
+  [...$('tba').rows].forEach(tr=>{const b=tr.cells[0].textContent;SAPPS.forEach((a,i)=>{const c=tr.cells[i+1];if(!c)return;c.style.cursor='pointer';c.style.textDecoration='underline dotted';c.title='Items sold: '+a+(b==='Total'?'':' · '+b);c.onclick=()=>goItems(a,b==='Total'?'':b)})});
 }
 function drawDaily(){
   const rs=inMonth(),keys=view==='branch'?BR:SAPPS,f=view==='branch'?'branch':'app';
@@ -636,7 +646,7 @@ async function showView(){
     if(v==='orders')$('o-body').replaceChildren();if(v==='items')$('i-body').replaceChildren();if(v==='payouts'){$('p-body').replaceChildren();$('pb').replaceChildren();['p1','p2','p3','p4'].forEach(i=>$(i).textContent='—')}if(v==='cancelled'){['c-br','c-rs','c-list'].forEach(i=>$(i).replaceChildren());['c1','c2','c3','c4'].forEach(i=>$(i).textContent='—');$('c4s').textContent='No order details for this month'}
     return}
   if(v==='payouts'&&!OK&&os.length&&os[0].commission===undefined){locked(true);return}
-  if(v==='payouts')drawPayouts(os);if(v==='orders'){drawHours(os);drawOrders(os)}if(v==='cancelled')drawCancelled(os);if(v==='items')drawItems(os);
+  if(v==='payouts')drawPayouts(os.filter(o=>o.app!=='Direct'));if(v==='orders'){drawHours(os);drawOrders(os)}if(v==='cancelled')drawCancelled(os);if(v==='items')drawItems(os);
 }
 let BK=null,BSEEN=null,BM=null,BD=null;
 const SBU='https://grwwiimcawtqffeoyehu.supabase.co/rest/v1/rpc/',SBK='sb_publishable_W_oiIsacJkrnhcTGxSPhKw_BBxfsWKz';
