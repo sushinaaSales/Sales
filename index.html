@@ -163,7 +163,7 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
 </style>
 <script>
 // Self-update: phones keep an old copy of this page for a while; reload once when a newer version is published.
-(function(){var B='202612021710';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
+(function(){var B='202612021800';fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){
   if(j&&j.build&&j.build!==B){var k='rl-'+j.build;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}
     location.reload()}}).catch(function(){})})();
 </script>
@@ -278,6 +278,11 @@ body:not(.ownt) #devbtn,body:not(.ownt) #money-bar,body:not(.ownt) #share-bar,bo
   <section class="card">
     <h2>Sales by branch and app (QAR)</h2>
     <div class="wrap"><table><thead id="tbah"><tr><th>Branch</th><th>Snoonu</th><th>Talabat</th><th>Keeta</th><th>Rafeeq</th><th>Total</th><th>Orders</th></tr></thead><tbody id="tba"></tbody></table></div>
+  </section>
+  <section class="card" id="pos-sec" hidden>
+    <h2>Direct sales by payment (QAR)</h2>
+    <div class="wrap"><table><thead><tr><th>Branch</th><th>Cash</th><th>Card</th><th>Sadad</th><th>Total</th><th>Orders</th></tr></thead><tbody id="pos-b"></tbody></table></div>
+    <p class="note" id="pos-n"></p>
   </section>
   <section class="card">
     <h2>Day by day (QAR)</h2>
@@ -560,7 +565,19 @@ function render(){
   d3.select('#tba').selectAll('tr').data([...bc,tot]).join('tr').attr('class',d=>d.b==='Total'?'tot':null)
     .selectAll('td').data(d=>[d.b,...SAPPS.map(a=>q(d[a])),q(d.t),q(d.n)]).join('td').attr('class',(d,i)=>i===SAPPS.length+1?'tc':null).text(d=>d);
   $('legend').replaceChildren(...BR.map((b,i)=>{const s=document.createElement('span'),sw=document.createElement('i');sw.style.background=COL[i];s.append(sw,b);return s}));
-  drawChart();drawDaily();
+  drawChart();drawDaily();drawPos();
+}
+let POSP=null;
+function drawPos(){ // Direct (own POS) sales split by payment method, from 1 Dec 2026
+  const sec=$('pos-sec');if(!SAPPS||!SAPPS.includes('Direct')){sec.hidden=true;return}
+  (POSP||(POSP=encCsv('enc/pos_daily.bin').catch(()=>[]))).then(ps=>{
+    const m=cur,xs=ps.filter(r=>r.date.slice(0,7)===m);sec.hidden=!xs.length;if(!xs.length)return;
+    const PY=['Cash','Card','Sadad'],S=f=>sum(xs.filter(f),r=>+r.sales_qar),N=f=>sum(xs.filter(f),r=>+r.orders);
+    const bs=[...BR.filter(b=>xs.some(r=>r.branch===b)),'Total'],tb=$('pos-b');tb.replaceChildren();
+    bs.forEach(b=>{const tr=document.createElement('tr');if(b==='Total')tr.className='tot';const fb=r=>b==='Total'||r.branch===b;td(tr,b);PY.forEach(p=>td(tr,q(S(r=>fb(r)&&r.payment===p))));td(tr,q(S(fb)),'tc');td(tr,q(N(fb)));tb.append(tr)});
+    const last=d3.max(xs,r=>r.date),lx=r=>r.date===last;
+    $('pos-n').textContent='Our own POS, completed orders only. '+D(P(last))+': '+PY.map(p=>p+' '+q(S(r=>lx(r)&&r.payment===p))).join(' · ')+' · total '+q(S(lx))+' QAR.';
+  });
 }
 function drawDaily(){
   const rs=inMonth(),keys=view==='branch'?BR:SAPPS,f=view==='branch'?'branch':'app';
